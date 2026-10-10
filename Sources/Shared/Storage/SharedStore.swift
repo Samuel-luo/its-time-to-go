@@ -15,10 +15,6 @@ enum SharedStore {
             in: .userDomainMask
         )[0].appendingPathComponent("ItsTimeToGo", isDirectory: true)
 
-        try? FileManager.default.createDirectory(
-            at: fallbackDirectory,
-            withIntermediateDirectories: true
-        )
         return fallbackDirectory.appendingPathComponent("countdowns.json")
     }
 
@@ -39,6 +35,11 @@ enum SharedStore {
         encoder.dateEncodingStrategy = .iso8601
         encoder.outputFormatting = [.prettyPrinted, .sortedKeys]
         let data = try encoder.encode(snapshot)
-        try data.write(to: storeURL, options: [.atomic])
+        let url = storeURL
+        try FileManager.default.createDirectory(
+            at: url.deletingLastPathComponent(),
+            withIntermediateDirectories: true
+        )
+        try data.write(to: url, options: [.atomic])
     }
 }

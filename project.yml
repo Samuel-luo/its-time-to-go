@@ -20,6 +20,10 @@ targets:
       - path: Sources/Shared
     entitlements:
       path: Configuration/ItsTimeToGo.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - group.com.luoshuneng.ItsTimeToGo
     info:
       path: Configuration/ItsTimeToGo-Info.plist
       properties:
@@ -38,6 +42,10 @@ targets:
       - path: Sources/Shared
     entitlements:
       path: Configuration/ItsTimeToGoWidgetExtension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - group.com.luoshuneng.ItsTimeToGo
     info:
       path: Configuration/ItsTimeToGoWidgetExtension-Info.plist
       properties:
