@@ -1,6 +1,7 @@
 # Xcode
 DerivedData/
 .derived-data/
+.signed-derived-data/
 build/
 *.xcuserstate
 *.xcscmblueprint

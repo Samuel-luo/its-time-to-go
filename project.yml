@@ -10,6 +10,7 @@ settings:
     SWIFT_VERSION: "6.0"
     MACOSX_DEPLOYMENT_TARGET: "14.0"
     CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: 67X5U57FL8
 
 targets:
   ItsTimeToGo:
@@ -23,11 +24,12 @@ targets:
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.application-groups:
-          - group.com.luoshuneng.ItsTimeToGo
+          - $(TeamIdentifierPrefix)com.luoshuneng.ItsTimeToGo
     info:
       path: Configuration/ItsTimeToGo-Info.plist
       properties:
         CFBundleDisplayName: Its Time To Go
+        AppGroupIdentifier: $(TeamIdentifierPrefix)com.luoshuneng.ItsTimeToGo
         LSApplicationCategoryType: public.app-category.productivity
         NSHumanReadableCopyright: ""
     dependencies:
@@ -45,11 +47,12 @@ targets:
       properties:
         com.apple.security.app-sandbox: true
         com.apple.security.application-groups:
-          - group.com.luoshuneng.ItsTimeToGo
+          - $(TeamIdentifierPrefix)com.luoshuneng.ItsTimeToGo
     info:
       path: Configuration/ItsTimeToGoWidgetExtension-Info.plist
       properties:
         CFBundleDisplayName: Its Time To Go Widget
+        AppGroupIdentifier: $(TeamIdentifierPrefix)com.luoshuneng.ItsTimeToGo
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
     settings:

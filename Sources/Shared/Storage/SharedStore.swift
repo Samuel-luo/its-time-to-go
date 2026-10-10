@@ -1,12 +1,25 @@
 import Foundation
 
 enum SharedStore {
-    static let appGroupIdentifier = "group.com.luoshuneng.ItsTimeToGo"
+    private static var appGroupIdentifier: String? {
+        guard
+            let identifier = Bundle.main.object(
+                forInfoDictionaryKey: "AppGroupIdentifier"
+            ) as? String,
+            !identifier.contains("$(")
+        else {
+            return nil
+        }
+        return identifier
+    }
 
     private static var storeURL: URL {
-        if let groupURL = FileManager.default.containerURL(
-            forSecurityApplicationGroupIdentifier: appGroupIdentifier
-        ) {
+        if
+            let appGroupIdentifier,
+            let groupURL = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: appGroupIdentifier
+            )
+        {
             return groupURL.appendingPathComponent("countdowns.json")
         }
 

@@ -49,18 +49,17 @@ open ItsTimeToGo.xcodeproj
 xcodebuild -project ItsTimeToGo.xcodeproj -scheme ItsTimeToGo test
 ```
 
-在 Xcode 中为 App 和 Widget Extension 选择开发团队。项目使用以下 App Group：
+项目当前在 `project.yml` 中配置了开发团队。更换团队时需要同步修改 `DEVELOPMENT_TEAM`。App 和 Widget Extension 使用以下 App Group：
 
 ```text
-group.com.luoshuneng.ItsTimeToGo
+$(TeamIdentifierPrefix)com.luoshuneng.ItsTimeToGo
 ```
 
-如果使用自己的 Bundle ID，需要同时修改：
+构建时会自动将 `$(TeamIdentifierPrefix)` 展开为当前开发团队 ID，确保 macOS 沙盒允许主应用与 Widget Extension 访问同一容器。
+
+如果使用自己的 Bundle ID，只需要修改：
 
 - `project.yml`
-- `Configuration/ItsTimeToGo.entitlements`
-- `Configuration/ItsTimeToGoWidgetExtension.entitlements`
-- `Sources/Shared/Storage/SharedStore.swift`
 
 ## 数据与同步
 
