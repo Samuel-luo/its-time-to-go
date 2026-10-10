@@ -1,0 +1,61 @@
+name: ItsTimeToGo
+options:
+  bundleIdPrefix: com.luoshuneng
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    CODE_SIGN_STYLE: Automatic
+
+targets:
+  ItsTimeToGo:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/App
+      - path: Sources/Shared
+    entitlements:
+      path: Configuration/ItsTimeToGo.entitlements
+    info:
+      path: Configuration/ItsTimeToGo-Info.plist
+      properties:
+        CFBundleDisplayName: Its Time To Go
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: ""
+    dependencies:
+      - target: ItsTimeToGoWidgetExtension
+        embed: true
+
+  ItsTimeToGoWidgetExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Sources/WidgetExtension
+      - path: Sources/Shared
+    entitlements:
+      path: Configuration/ItsTimeToGoWidgetExtension.entitlements
+    info:
+      path: Configuration/ItsTimeToGoWidgetExtension-Info.plist
+      properties:
+        CFBundleDisplayName: Its Time To Go Widget
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.luoshuneng.ItsTimeToGo.Widget
+        APPLICATION_EXTENSION_API_ONLY: true
+
+  ItsTimeToGoTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: ItsTimeToGo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.luoshuneng.ItsTimeToGo.Tests
