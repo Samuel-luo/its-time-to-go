@@ -9,22 +9,150 @@ struct WidgetFrame: Codable, Hashable, Sendable {
     static let defaultSize = WidgetFrame(x: 0, y: 0, width: 280, height: 160)
 }
 
+enum FloatingChromeKind: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
+    case system
+    case liquidGlass
+    case blur
+    case solid
+
+    var id: Self { self }
+
+    var title: String {
+        switch self {
+        case .system:
+            "系统"
+        case .liquidGlass:
+            "液态玻璃"
+        case .blur:
+            "模糊"
+        case .solid:
+            "纯色"
+        }
+    }
+
+    var detail: String {
+        switch self {
+        case .system:
+            "和桌面小组件一样的系统材质，也可以叠一层颜色。"
+        case .liquidGlass:
+            "和应用坞一样的玻璃材质。背景颜色和透明度会染在上面。"
+        case .blur:
+            "模糊小组件背后的画面，半径越大越看不清后面。"
+        case .solid:
+            "使用纯色背景，不模糊背后的内容。"
+        }
+    }
+}
+
+struct WidgetColor: Codable, Hashable, Sendable {
+    var red: Double
+    var green: Double
+    var blue: Double
+    var opacity: Double
+
+    init(red: Double, green: Double, blue: Double, opacity: Double = 1) {
+        self.red = red
+        self.green = green
+        self.blue = blue
+        self.opacity = opacity
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        red = try container.decode(Double.self, forKey: .red)
+        green = try container.decode(Double.self, forKey: .green)
+        blue = try container.decode(Double.self, forKey: .blue)
+        opacity = try container.decodeIfPresent(Double.self, forKey: .opacity) ?? 1
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(red, forKey: .red)
+        try container.encode(green, forKey: .green)
+        try container.encode(blue, forKey: .blue)
+        try container.encode(opacity, forKey: .opacity)
+    }
+
+    var relativeLuminance: Double {
+        func channel(_ value: Double) -> Double {
+            let clamped = min(max(value, 0), 1)
+            return clamped <= 0.04045
+                ? clamped / 12.92
+                : pow((clamped + 0.055) / 1.055, 2.4)
+        }
+
+        return 0.2126 * channel(red) + 0.7152 * channel(green) + 0.0722 * channel(blue)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case red
+        case green
+        case blue
+        case opacity
+    }
+}
+
+struct FloatingWidgetStyle: Codable, Hashable, Sendable {
+    var chrome: FloatingChromeKind
+    var backgroundColor: WidgetColor
+    var colorOpacity: Double
+    var blurRadius: Double
+    var textColor: WidgetColor?
+
+    static let standard = FloatingWidgetStyle(
+        chrome: .system,
+        backgroundColor: WidgetColor(red: 0.45, green: 0.62, blue: 0.95),
+        colorOpacity: 0,
+        blurRadius: 18,
+        textColor: nil
+    )
+}
+
 struct FloatingWidgetRecord: Codable, Hashable, Identifiable, Sendable {
     var id: UUID
     var eventID: UUID
     var frame: WidgetFrame
     var isVisible: Bool
+    var style: FloatingWidgetStyle
 
     init(
         id: UUID = UUID(),
         eventID: UUID,
         frame: WidgetFrame = .defaultSize,
-        isVisible: Bool = true
+        isVisible: Bool = true,
+        style: FloatingWidgetStyle = .standard
     ) {
         self.id = id
         self.eventID = eventID
         self.frame = frame
         self.isVisible = isVisible
+        self.style = style
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        id = try container.decode(UUID.self, forKey: .id)
+        eventID = try container.decode(UUID.self, forKey: .eventID)
+        frame = try container.decode(WidgetFrame.self, forKey: .frame)
+        isVisible = try container.decodeIfPresent(Bool.self, forKey: .isVisible) ?? true
+        style = try container.decodeIfPresent(FloatingWidgetStyle.self, forKey: .style) ?? .standard
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(id, forKey: .id)
+        try container.encode(eventID, forKey: .eventID)
+        try container.encode(frame, forKey: .frame)
+        try container.encode(isVisible, forKey: .isVisible)
+        try container.encode(style, forKey: .style)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id
+        case eventID
+        case frame
+        case isVisible
+        case style
     }
 }
 

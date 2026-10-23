@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct EventListView: View {
@@ -21,11 +22,9 @@ struct EventListView: View {
             } else {
                 List {
                     ForEach(store.activeEvents) { event in
-                        EventRow(event: event)
-                            .contentShape(Rectangle())
-                            .onTapGesture(count: 2) {
-                                editor = EventEditorSelection(event: event)
-                            }
+                        EventRow(event: event) {
+                            editor = EventEditorSelection(event: event)
+                        }
                             .contextMenu {
                                 Button("编辑") {
                                     editor = EventEditorSelection(event: event)
@@ -83,6 +82,7 @@ private struct EventEditorSelection: Identifiable {
 
 private struct EventRow: View {
     let event: CountdownEvent
+    let onEdit: () -> Void
 
     var body: some View {
         HStack(spacing: 14) {
@@ -101,21 +101,112 @@ private struct EventRow: View {
 
             Spacer()
 
-            if !event.isEnabled {
-                Text("已停用")
-                    .foregroundStyle(.secondary)
-            } else if let target = event.nextOccurrence(after: .now) {
-                Text(
-                    timerInterval: Date.now ... target,
-                    countsDown: true,
-                    showsHours: true
-                )
+            Text(event.targetDate, format: scheduledTimeFormat)
                 .font(.body.monospacedDigit())
-            } else {
-                Text("已结束")
-                    .foregroundStyle(.secondary)
-            }
+                .foregroundStyle(.secondary)
+
+            EditIconButton(action: onEdit)
+                .frame(width: 28, height: 28)
+                .help("编辑")
         }
         .padding(.vertical, 6)
+    }
+
+    private var scheduledTimeFormat: Date.FormatStyle {
+        event.recurrence == .once
+            ? .dateTime.month().day().hour().minute()
+            : .dateTime.hour().minute()
+    }
+}
+
+struct EditIconButton: NSViewRepresentable {
+    var action: () -> Void
+
+    func makeNSView(context: Context) -> EditIconControl {
+        let control = EditIconControl()
+        control.onClick = action
+        return control
+    }
+
+    func updateNSView(_ nsView: EditIconControl, context: Context) {
+        nsView.onClick = action
+    }
+}
+
+final class EditIconControl: NSView {
+    var onClick: () -> Void = {}
+    private var isHovered = false
+
+    override var intrinsicContentSize: NSSize {
+        NSSize(width: 28, height: 28)
+    }
+
+    override func updateTrackingAreas() {
+        super.updateTrackingAreas()
+        trackingAreas.forEach(removeTrackingArea)
+        addTrackingArea(
+            NSTrackingArea(
+                rect: bounds,
+                options: [.mouseEnteredAndExited, .mouseMoved, .activeAlways, .inVisibleRect],
+                owner: self
+            )
+        )
+    }
+
+    override func resetCursorRects() {
+        addCursorRect(bounds, cursor: .pointingHand)
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        isHovered = true
+        showHandCursor()
+        needsDisplay = true
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        showHandCursor()
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        isHovered = false
+        NSCursor.arrow.set()
+        needsDisplay = true
+    }
+
+    override func mouseDown(with event: NSEvent) {
+        onClick()
+    }
+
+    private func showHandCursor() {
+        NSCursor.pointingHand.set()
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.isHovered else { return }
+            NSCursor.pointingHand.set()
+        }
+    }
+
+    override func draw(_ dirtyRect: NSRect) {
+        if isHovered {
+            NSColor.controlAccentColor.withAlphaComponent(0.14).setFill()
+            NSBezierPath(roundedRect: bounds, xRadius: 6, yRadius: 6).fill()
+        }
+
+        let configuration = NSImage.SymbolConfiguration(pointSize: 14, weight: .medium)
+        guard
+            let image = NSImage(systemSymbolName: "square.and.pencil", accessibilityDescription: "编辑")?
+                .withSymbolConfiguration(configuration)
+        else {
+            return
+        }
+
+        let side: CGFloat = 16
+        image.draw(
+            in: NSRect(
+                x: (bounds.width - side) / 2,
+                y: (bounds.height - side) / 2,
+                width: side,
+                height: side
+            )
+        )
     }
 }

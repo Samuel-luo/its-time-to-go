@@ -25,7 +25,7 @@ final class FloatingPanelManager: ObservableObject {
         for record in records {
             let event = store.event(id: record.eventID)
             let panel = panels[record.id] ?? makePanel(record: record, event: event)
-            panel.update(event: event)
+            panel.update(event: event, style: record.style)
 
             if record.isVisible {
                 if !panel.isVisible {

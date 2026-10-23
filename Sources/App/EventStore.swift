@@ -72,6 +72,16 @@ final class EventStore: ObservableObject {
         commit(next)
     }
 
+    func updateFloatingWidgetStyle(id: UUID, style: FloatingWidgetStyle) {
+        guard let index = snapshot.floatingWidgets.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+
+        var next = snapshot
+        next.floatingWidgets[index].style = style
+        commit(next, reloadWidgets: false)
+    }
+
     func updateFloatingWidgetFrame(id: UUID, frame: WidgetFrame) {
         guard let index = snapshot.floatingWidgets.firstIndex(where: { $0.id == id }) else {
             return

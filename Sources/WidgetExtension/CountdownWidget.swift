@@ -63,8 +63,10 @@ struct CountdownWidgetEntryView: View {
     let entry: CountdownWidgetEntry
 
     var body: some View {
-        CountdownCardView(event: entry.event, now: entry.date)
-            .containerBackground(.clear, for: .widget)
+        CountdownCardView(event: entry.event, now: entry.date, drawsChrome: false)
+            .containerBackground(for: .widget) {
+                WidgetPlate(shape: ContainerRelativeShape())
+            }
     }
 }
 
@@ -82,5 +84,6 @@ struct CountdownWidget: Widget {
         .configurationDisplayName("倒计时")
         .description("显示一个在 Its Time To Go 中创建的事件。")
         .supportedFamilies([.systemSmall, .systemMedium])
+        .contentMarginsDisabled()
     }
 }

@@ -60,6 +60,46 @@ final class CountdownEventTests: XCTestCase {
         )
     }
 
+    func testExistingFloatingWidgetKeepsStandardStyle() throws {
+        let id = UUID()
+        let eventID = UUID()
+        let json = """
+        {
+          "id": "\(id.uuidString)",
+          "eventID": "\(eventID.uuidString)",
+          "frame": { "x": 1, "y": 2, "width": 280, "height": 160 },
+          "isVisible": true
+        }
+        """
+        let record = try JSONDecoder().decode(
+            FloatingWidgetRecord.self,
+            from: Data(json.utf8)
+        )
+
+        XCTAssertEqual(record.id, id)
+        XCTAssertEqual(record.style, .standard)
+    }
+
+    func testFloatingWidgetStyleRoundTrip() throws {
+        var record = FloatingWidgetRecord(eventID: UUID())
+        record.style.chrome = .liquidGlass
+        record.style.colorOpacity = 0.4
+        record.style.blurRadius = 12
+
+        let data = try JSONEncoder().encode(record)
+        let decoded = try JSONDecoder().decode(FloatingWidgetRecord.self, from: data)
+
+        XCTAssertEqual(decoded.style, record.style)
+    }
+
+    func testWidgetColorWithoutOpacityStaysOpaque() throws {
+        let color = try JSONDecoder().decode(
+            WidgetColor.self,
+            from: Data(#"{"red":1,"green":0,"blue":0}"#.utf8)
+        )
+        XCTAssertEqual(color.opacity, 1)
+    }
+
     private func date(_ value: String) throws -> Date {
         try XCTUnwrap(ISO8601DateFormatter().date(from: value))
     }
