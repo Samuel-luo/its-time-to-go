@@ -26,6 +26,7 @@ private struct FloatingCountdownView: View {
                 now: context.date,
                 drawsChrome: drawsPlate,
                 showsResizeCapsule: chrome.showsResizeCapsule,
+                scalesTextWithWindow: true,
                 style: style
             )
         }
@@ -39,7 +40,8 @@ final class FloatingPanel: NSPanel {
     init(
         record: FloatingWidgetRecord,
         event: CountdownEvent?,
-        onFrameCommit: @escaping (WidgetFrame) -> Void
+        onFrameCommit: @escaping (WidgetFrame) -> Void,
+        onSecondaryClick: @escaping (NSView, NSEvent) -> Void
     ) {
         let initialFrame = NSRect(
             x: record.frame.x,
@@ -54,7 +56,8 @@ final class FloatingPanel: NSPanel {
             rootView: AnyView(
                 FloatingCountdownView(chrome: chrome, event: event, style: record.style)
             ),
-            onFrameCommit: onFrameCommit
+            onFrameCommit: onFrameCommit,
+            onSecondaryClick: onSecondaryClick
         )
 
         super.init(
@@ -73,7 +76,10 @@ final class FloatingPanel: NSPanel {
         isReleasedWhenClosed = false
         isMovableByWindowBackground = false
         acceptsMouseMovedEvents = true
-        minSize = NSSize(width: 180, height: 110)
+        minSize = NSSize(
+            width: WidgetFrame.minimumSize.width,
+            height: WidgetFrame.minimumSize.height
+        )
         maxSize = NSSize(width: 640, height: 380)
         contentView = interactionView
     }
@@ -101,6 +107,7 @@ final class PanelInteractionView: NSView {
     let chrome: FloatingChromeModel
     private let hostingView: ClearHostingView
     private let onFrameCommit: (WidgetFrame) -> Void
+    private let onSecondaryClick: (NSView, NSEvent) -> Void
     private var trackingArea: NSTrackingArea?
     private var initialWindowFrame = NSRect.zero
     private var initialMouseLocation = NSPoint.zero
@@ -118,12 +125,14 @@ final class PanelInteractionView: NSView {
         chrome: FloatingChromeModel,
         style: FloatingWidgetStyle,
         rootView: AnyView,
-        onFrameCommit: @escaping (WidgetFrame) -> Void
+        onFrameCommit: @escaping (WidgetFrame) -> Void,
+        onSecondaryClick: @escaping (NSView, NSEvent) -> Void
     ) {
         self.chrome = chrome
         self.style = style
         hostingView = ClearHostingView(rootView: rootView)
         self.onFrameCommit = onFrameCommit
+        self.onSecondaryClick = onSecondaryClick
         super.init(frame: .zero)
         addSubview(hostingView)
         updateGlass()
@@ -171,6 +180,11 @@ final class PanelInteractionView: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? {
         cardRect.contains(point) ? self : nil
+    }
+
+    /// Deliver the first click even when this panel's app is not active.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool {
+        true
     }
 
     override func mouseEntered(with event: NSEvent) {
@@ -248,6 +262,10 @@ final class PanelInteractionView: NSView {
                 height: frame.height
             )
         )
+    }
+
+    override func rightMouseDown(with event: NSEvent) {
+        onSecondaryClick(self, event)
     }
 
     func update(rootView: AnyView, style: FloatingWidgetStyle) {

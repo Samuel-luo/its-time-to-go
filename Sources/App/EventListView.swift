@@ -1,53 +1,44 @@
 import AppKit
 import SwiftUI
 
+/// macOS draws a scroll edge divider under the toolbar that only shows while
+/// hovering or scrolling. Hide it where we want a flat page.
+struct HiddenTopScrollEdge: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 26.0, *) {
+            content.scrollEdgeEffectStyle(nil, for: .top)
+        } else {
+            content
+        }
+    }
+}
+
 struct EventListView: View {
     @ObservedObject var store: EventStore
+    let panelManager: FloatingPanelManager
 
     @State private var editor: EventEditorSelection?
     @State private var eventPendingDeletion: CountdownEvent?
+    @State private var now = Date.now
 
     var body: some View {
-        Group {
-            if store.activeEvents.isEmpty {
-                ContentUnavailableView {
-                    Label("还没有事件", systemImage: "plus.circle")
-                } description: {
-                    Text("添加一个时间点，然后将它显示在桌面或悬浮小组件中。")
-                } actions: {
-                    Button("添加事件") {
+        content(now: now)
+            .navigationTitle("事件")
+            .task {
+                while !Task.isCancelled {
+                    try? await Task.sleep(for: .seconds(10))
+                    now = .now
+                }
+            }
+            .toolbar {
+                ToolbarItem {
+                    Button {
                         editor = EventEditorSelection(event: nil)
-                    }
-                }
-            } else {
-                List {
-                    ForEach(store.activeEvents) { event in
-                        EventRow(event: event) {
-                            editor = EventEditorSelection(event: event)
-                        }
-                            .contextMenu {
-                                Button("编辑") {
-                                    editor = EventEditorSelection(event: event)
-                                }
-                                Divider()
-                                Button("删除", role: .destructive) {
-                                    eventPendingDeletion = event
-                                }
-                            }
+                    } label: {
+                        Label("添加事件", systemImage: "plus")
                     }
                 }
             }
-        }
-        .navigationTitle("事件")
-        .toolbar {
-            ToolbarItem {
-                Button {
-                    editor = EventEditorSelection(event: nil)
-                } label: {
-                    Label("添加事件", systemImage: "plus")
-                }
-            }
-        }
         .sheet(item: $editor) { selection in
             EventEditorView(event: selection.event) { event in
                 store.upsert(event)
@@ -66,11 +57,95 @@ struct EventListView: View {
             Button("删除", role: .destructive) {
                 if let eventPendingDeletion {
                     store.deleteEvent(id: eventPendingDeletion.id)
+                    panelManager.synchronize()
                 }
                 eventPendingDeletion = nil
             }
         } message: {
-            Text("关联的桌面和悬浮小组件会保留，并统一显示“事件已删除”。")
+            Text("关联的悬浮小组件会一并删除。")
+        }
+    }
+
+    @ViewBuilder
+    private func content(now: Date) -> some View {
+        let active = store.activeEvents(at: now)
+        let completed = store.completedEvents(at: now)
+
+        if active.isEmpty && completed.isEmpty {
+            ContentUnavailableView {
+                Label("还没有事件", systemImage: "plus.circle")
+            } description: {
+                Text("添加一个时间点，然后将它显示在悬浮小组件中。")
+            } actions: {
+                Button("添加事件") {
+                    editor = EventEditorSelection(event: nil)
+                }
+            }
+        } else {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    if !active.isEmpty {
+                        if !completed.isEmpty {
+                            groupHeader("进行中")
+                        }
+                        ForEach(active) { event in
+                            row(for: event, isCompleted: false)
+                                .id("active-\(event.id)")
+                        }
+                    }
+
+                    if !completed.isEmpty {
+                        groupHeader("已完成")
+                        ForEach(completed) { event in
+                            row(for: event, isCompleted: true)
+                                .id("completed-\(event.id)")
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.bottom, 16)
+            }
+            .modifier(HiddenTopScrollEdge())
+        }
+    }
+
+    /// Group titles and dividers are drawn explicitly instead of using `List`
+    /// sections, which pin to the top and show separators on hover.
+    private func groupHeader(_ title: String) -> some View {
+        VStack(spacing: 0) {
+            Text(title)
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+                .padding(.bottom, 6)
+            Divider()
+                .padding(.leading, 16)
+        }
+    }
+
+    private func row(for event: CountdownEvent, isCompleted: Bool) -> some View {
+        EventRow(
+            event: event,
+            isCompleted: isCompleted,
+            onEdit: {
+                editor = EventEditorSelection(event: event)
+            },
+            onDelete: {
+                eventPendingDeletion = event
+            }
+        )
+        .padding(.horizontal, 16)
+        .contentShape(Rectangle())
+        .contextMenu {
+            Button("编辑") {
+                editor = EventEditorSelection(event: event)
+            }
+            Divider()
+            Button("删除", role: .destructive) {
+                eventPendingDeletion = event
+            }
         }
     }
 }
@@ -82,19 +157,21 @@ private struct EventEditorSelection: Identifiable {
 
 private struct EventRow: View {
     let event: CountdownEvent
+    var isCompleted = false
     let onEdit: () -> Void
+    let onDelete: () -> Void
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: event.isEnabled ? "clock.fill" : "pause.circle")
+            Image(systemName: iconName)
                 .font(.title2)
-                .foregroundStyle(event.isEnabled ? Color.accentColor : .secondary)
+                .foregroundStyle(iconColor)
                 .frame(width: 30)
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(event.name)
                     .font(.headline)
-                Text(event.recurrence.title)
+                Text(isCompleted ? "已完成" : event.recurrence.title)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -108,8 +185,31 @@ private struct EventRow: View {
             EditIconButton(action: onEdit)
                 .frame(width: 28, height: 28)
                 .help("编辑")
+
+            Button(role: .destructive) {
+                onDelete()
+            } label: {
+                Image(systemName: "trash")
+            }
+            .buttonStyle(.borderless)
+            .frame(width: 28, height: 28)
+            .help("删除事件")
         }
         .padding(.vertical, 6)
+    }
+
+    private var iconName: String {
+        if isCompleted {
+            return "checkmark.circle.fill"
+        }
+        return event.isEnabled ? "clock.fill" : "pause.circle"
+    }
+
+    private var iconColor: Color {
+        if isCompleted {
+            return .green
+        }
+        return event.isEnabled ? .accentColor : .secondary
     }
 
     private var scheduledTimeFormat: Date.FormatStyle {

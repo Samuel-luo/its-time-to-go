@@ -6,11 +6,13 @@ struct WidgetFrame: Codable, Hashable, Sendable {
     var width: Double
     var height: Double
 
+    /// Baseline used when scaling the card's text.
     static let defaultSize = WidgetFrame(x: 0, y: 0, width: 280, height: 160)
+    /// Smallest size a floating widget can be resized to; new widgets start here.
+    static let minimumSize = WidgetFrame(x: 0, y: 0, width: 180, height: 110)
 }
 
 enum FloatingChromeKind: String, CaseIterable, Codable, Hashable, Identifiable, Sendable {
-    case system
     case liquidGlass
     case blur
     case solid
@@ -19,8 +21,6 @@ enum FloatingChromeKind: String, CaseIterable, Codable, Hashable, Identifiable, 
 
     var title: String {
         switch self {
-        case .system:
-            "系统"
         case .liquidGlass:
             "液态玻璃"
         case .blur:
@@ -32,8 +32,6 @@ enum FloatingChromeKind: String, CaseIterable, Codable, Hashable, Identifiable, 
 
     var detail: String {
         switch self {
-        case .system:
-            "和桌面小组件一样的系统材质，也可以叠一层颜色。"
         case .liquidGlass:
             "和应用坞一样的玻璃材质。背景颜色和透明度会染在上面。"
         case .blur:
@@ -41,6 +39,16 @@ enum FloatingChromeKind: String, CaseIterable, Codable, Hashable, Identifiable, 
         case .solid:
             "使用纯色背景，不模糊背后的内容。"
         }
+    }
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = FloatingChromeKind(rawValue: raw) ?? .liquidGlass
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
     }
 }
 
@@ -100,12 +108,41 @@ struct FloatingWidgetStyle: Codable, Hashable, Sendable {
     var textColor: WidgetColor?
 
     static let standard = FloatingWidgetStyle(
-        chrome: .system,
+        chrome: .liquidGlass,
         backgroundColor: WidgetColor(red: 0.45, green: 0.62, blue: 0.95),
         colorOpacity: 0,
         blurRadius: 18,
         textColor: nil
     )
+}
+
+extension FloatingWidgetStyle {
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        chrome = try container.decodeIfPresent(FloatingChromeKind.self, forKey: .chrome) ?? .liquidGlass
+        backgroundColor = try container.decodeIfPresent(WidgetColor.self, forKey: .backgroundColor)
+            ?? WidgetColor(red: 0.45, green: 0.62, blue: 0.95)
+        colorOpacity = try container.decodeIfPresent(Double.self, forKey: .colorOpacity) ?? 0
+        blurRadius = try container.decodeIfPresent(Double.self, forKey: .blurRadius) ?? 18
+        textColor = try container.decodeIfPresent(WidgetColor.self, forKey: .textColor)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(chrome, forKey: .chrome)
+        try container.encode(backgroundColor, forKey: .backgroundColor)
+        try container.encode(colorOpacity, forKey: .colorOpacity)
+        try container.encode(blurRadius, forKey: .blurRadius)
+        try container.encodeIfPresent(textColor, forKey: .textColor)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case chrome
+        case backgroundColor
+        case colorOpacity
+        case blurRadius
+        case textColor
+    }
 }
 
 struct FloatingWidgetRecord: Codable, Hashable, Identifiable, Sendable {
@@ -131,9 +168,9 @@ struct FloatingWidgetRecord: Codable, Hashable, Identifiable, Sendable {
 
     init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        id = try container.decode(UUID.self, forKey: .id)
+        id = try container.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
         eventID = try container.decode(UUID.self, forKey: .eventID)
-        frame = try container.decode(WidgetFrame.self, forKey: .frame)
+        frame = try container.decodeIfPresent(WidgetFrame.self, forKey: .frame) ?? .defaultSize
         isVisible = try container.decodeIfPresent(Bool.self, forKey: .isVisible) ?? true
         style = try container.decodeIfPresent(FloatingWidgetStyle.self, forKey: .style) ?? .standard
     }
@@ -160,4 +197,62 @@ struct SharedSnapshot: Codable, Sendable {
     var schemaVersion = 1
     var events: [CountdownEvent] = []
     var floatingWidgets: [FloatingWidgetRecord] = []
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion
+        case events
+        case floatingWidgets
+    }
+
+    init(
+        schemaVersion: Int = 1,
+        events: [CountdownEvent] = [],
+        floatingWidgets: [FloatingWidgetRecord] = []
+    ) {
+        self.schemaVersion = schemaVersion
+        self.events = events
+        self.floatingWidgets = floatingWidgets
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decodeIfPresent(Int.self, forKey: .schemaVersion) ?? 1
+
+        let eventWrappers = (
+            try? container.decodeIfPresent(
+                [FailableDecodable<CountdownEvent>].self,
+                forKey: .events
+            )
+        ) ?? []
+        events = eventWrappers.compactMap(\.value)
+
+        let widgetWrappers = (
+            try? container.decodeIfPresent(
+                [FailableDecodable<FloatingWidgetRecord>].self,
+                forKey: .floatingWidgets
+            )
+        ) ?? []
+        floatingWidgets = widgetWrappers.compactMap(\.value)
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        try container.encode(events, forKey: .events)
+        try container.encode(floatingWidgets, forKey: .floatingWidgets)
+    }
+}
+
+/// Keeps one malformed item from discarding the whole snapshot.
+private struct FailableDecodable<Value: Decodable>: Decodable {
+    let value: Value?
+
+    init(from decoder: Decoder) throws {
+        do {
+            value = try Value(from: decoder)
+        } catch {
+            print("[ItsTimeToGo] dropped malformed \(Value.self): \(error)")
+            value = nil
+        }
+    }
 }

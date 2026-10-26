@@ -19,10 +19,7 @@ struct ItsTimeToGoApp: App {
             ContentView(store: store, panelManager: panelManager)
                 .frame(minWidth: 760, minHeight: 520)
                 .onAppear {
-                    panelManager.synchronize()
-                }
-                .onReceive(store.$snapshot) { _ in
-                    panelManager.synchronize()
+                    panelManager.synchronize(forceShow: true)
                 }
         }
         .defaultSize(width: 920, height: 620)

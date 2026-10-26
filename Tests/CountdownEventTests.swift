@@ -34,6 +34,36 @@ final class CountdownEventTests: XCTestCase {
         )
     }
 
+    func testNonRecurringEventPhase() throws {
+        let target = try date("2026-10-10T18:00:00Z")
+        let event = CountdownEvent(name: "下班", targetDate: target)
+
+        XCTAssertEqual(
+            event.phase(after: try date("2026-10-10T17:00:00Z"), calendar: calendar),
+            .scheduled(target)
+        )
+        XCTAssertEqual(
+            event.phase(after: try date("2026-10-10T19:00:00Z"), calendar: calendar),
+            .finished
+        )
+    }
+
+    func testRecurringEventEndsThenAdvancesAfterGrace() throws {
+        let target = try date("2026-10-10T18:00:00Z")
+        let event = CountdownEvent(name: "下班", targetDate: target, recurrence: .daily)
+
+        XCTAssertEqual(
+            event.phase(after: try date("2026-10-10T19:00:00Z"), calendar: calendar),
+            .roundEnded
+        )
+
+        let afterGrace = target.addingTimeInterval(RecurrenceKind.daily.endedRoundGrace + 60)
+        XCTAssertEqual(
+            event.phase(after: afterGrace, calendar: calendar),
+            .scheduled(try date("2026-10-11T18:00:00Z"))
+        )
+    }
+
     func testWeeklyEventUsesSelectedWeekday() throws {
         let event = CountdownEvent(
             name: "周会",
@@ -78,6 +108,26 @@ final class CountdownEventTests: XCTestCase {
 
         XCTAssertEqual(record.id, id)
         XCTAssertEqual(record.style, .standard)
+    }
+
+    func testRemovedSystemChromeBecomesLiquidGlass() throws {
+        let json = """
+        {
+          "id": "\(UUID().uuidString)",
+          "eventID": "\(UUID().uuidString)",
+          "frame": { "x": 0, "y": 0, "width": 280, "height": 160 },
+          "style": {
+            "chrome": "system",
+            "backgroundColor": { "red": 0.1, "green": 0.2, "blue": 0.3, "opacity": 1 },
+            "colorOpacity": 0.5,
+            "blurRadius": 18
+          }
+        }
+        """
+        let record = try JSONDecoder().decode(FloatingWidgetRecord.self, from: Data(json.utf8))
+
+        XCTAssertEqual(record.style.chrome, .liquidGlass)
+        XCTAssertEqual(record.style.colorOpacity, 0.5)
     }
 
     func testFloatingWidgetStyleRoundTrip() throws {

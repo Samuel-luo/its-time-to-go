@@ -17,11 +17,9 @@ struct ContentView: View {
         } detail: {
             switch selection ?? .events {
             case .events:
-                EventListView(store: store)
+                EventListView(store: store, panelManager: panelManager)
             case .floatingWidgets:
                 FloatingWidgetsView(store: store, manager: panelManager)
-            case .desktopWidgets:
-                DesktopWidgetsView(store: store)
             }
         }
         .alert(
@@ -43,7 +41,6 @@ struct ContentView: View {
 private enum SidebarDestination: String, CaseIterable, Identifiable {
     case events
     case floatingWidgets
-    case desktopWidgets
 
     var id: Self { self }
 
@@ -53,8 +50,6 @@ private enum SidebarDestination: String, CaseIterable, Identifiable {
             "事件"
         case .floatingWidgets:
             "悬浮小组件"
-        case .desktopWidgets:
-            "桌面小组件"
         }
     }
 
@@ -64,8 +59,6 @@ private enum SidebarDestination: String, CaseIterable, Identifiable {
             "clock"
         case .floatingWidgets:
             "rectangle.on.rectangle"
-        case .desktopWidgets:
-            "macwindow"
         }
     }
 }

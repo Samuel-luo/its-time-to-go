@@ -1,19 +1,42 @@
 import SwiftUI
-import WidgetKit
 
 @MainActor
 final class EventStore: ObservableObject {
     @Published private(set) var snapshot: SharedSnapshot
     @Published var errorMessage: String?
 
+    private var automaticAdvanceTimer: Timer?
+
     init() {
         snapshot = SharedStore.load()
+        advanceExpiredRecurringEvents()
+        automaticAdvanceTimer = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            Task { @MainActor in
+                self?.advanceExpiredRecurringEvents()
+            }
+        }
     }
 
     var activeEvents: [CountdownEvent] {
+        activeEvents(at: .now)
+    }
+
+    func activeEvents(at date: Date) -> [CountdownEvent] {
         snapshot.events
-            .filter { !$0.isDeleted }
+            .filter { !$0.isDeleted && !isCompleted($0, at: date) }
             .sorted { $0.createdAt < $1.createdAt }
+    }
+
+    func completedEvents(at date: Date) -> [CountdownEvent] {
+        snapshot.events
+            .filter { !$0.isDeleted && isCompleted($0, at: date) }
+            .sorted { $0.targetDate > $1.targetDate }
+    }
+
+    func isCompleted(_ event: CountdownEvent, at date: Date) -> Bool {
+        event.isEnabled
+            && event.recurrence == .once
+            && event.targetDate <= date
     }
 
     func event(id: UUID) -> CountdownEvent? {
@@ -24,6 +47,13 @@ final class EventStore: ObservableObject {
         var next = snapshot
         var updatedEvent = event
         updatedEvent.updatedAt = .now
+        if
+            updatedEvent.recurrence != .once,
+            updatedEvent.isEnabled,
+            let target = updatedEvent.nextOccurrence(after: .now)
+        {
+            updatedEvent.targetDate = target
+        }
 
         if let index = next.events.firstIndex(where: { $0.id == event.id }) {
             next.events[index] = updatedEvent
@@ -31,6 +61,55 @@ final class EventStore: ObservableObject {
             next.events.append(updatedEvent)
         }
         commit(next)
+    }
+
+    /// Advances a recurring event to its next cycle (same time next period).
+    func advanceRecurringEvent(id: UUID, now: Date = .now) {
+        guard let index = snapshot.events.firstIndex(where: { $0.id == id }) else {
+            return
+        }
+        let event = snapshot.events[index]
+        guard
+            event.isEnabled,
+            !event.isDeleted,
+            event.recurrence != .once,
+            let target = event.nextOccurrence(after: now)
+        else {
+            return
+        }
+
+        var next = snapshot
+        next.events[index].targetDate = target
+        next.events[index].updatedAt = now
+        commit(next)
+    }
+
+    /// Recurring rounds auto-advance after 10% of their cycle has elapsed.
+    func advanceExpiredRecurringEvents(now: Date = .now) {
+        var next = snapshot
+        var changed = false
+
+        for index in next.events.indices {
+            let event = next.events[index]
+            guard
+                event.isEnabled,
+                !event.isDeleted,
+                event.recurrence != .once,
+                event.targetDate <= now,
+                now >= event.targetDate.addingTimeInterval(event.recurrence.endedRoundGrace),
+                let target = event.nextOccurrence(after: now)
+            else {
+                continue
+            }
+
+            next.events[index].targetDate = target
+            next.events[index].updatedAt = now
+            changed = true
+        }
+
+        if changed {
+            commit(next)
+        }
     }
 
     func deleteEvent(id: UUID) {
@@ -41,6 +120,7 @@ final class EventStore: ObservableObject {
         var next = snapshot
         next.events[index].isDeleted = true
         next.events[index].updatedAt = .now
+        next.floatingWidgets.removeAll { $0.eventID == id }
         commit(next)
     }
 
@@ -79,7 +159,7 @@ final class EventStore: ObservableObject {
 
         var next = snapshot
         next.floatingWidgets[index].style = style
-        commit(next, reloadWidgets: false)
+        commit(next)
     }
 
     func updateFloatingWidgetFrame(id: UUID, frame: WidgetFrame) {
@@ -89,7 +169,7 @@ final class EventStore: ObservableObject {
 
         var next = snapshot
         next.floatingWidgets[index].frame = frame
-        commit(next, reloadWidgets: false)
+        commit(next)
     }
 
     func removeFloatingWidget(id: UUID) {
@@ -98,14 +178,11 @@ final class EventStore: ObservableObject {
         commit(next)
     }
 
-    private func commit(_ next: SharedSnapshot, reloadWidgets: Bool = true) {
+    private func commit(_ next: SharedSnapshot) {
         do {
             try SharedStore.save(next)
             snapshot = next
             errorMessage = nil
-            if reloadWidgets {
-                WidgetCenter.shared.reloadAllTimelines()
-            }
         } catch {
             errorMessage = error.localizedDescription
         }

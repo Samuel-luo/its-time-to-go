@@ -17,6 +17,30 @@ enum RecurrenceKind: String, CaseIterable, Codable, Hashable, Identifiable, Send
             "每周"
         }
     }
+
+    var cycleDuration: TimeInterval? {
+        switch self {
+        case .once:
+            nil
+        case .daily:
+            24 * 60 * 60
+        case .weekly:
+            7 * 24 * 60 * 60
+        }
+    }
+
+    /// A recurring round stays in the "ended" state for 10% of its cycle,
+    /// then advances automatically. A click can advance it earlier.
+    var endedRoundGrace: TimeInterval {
+        (cycleDuration ?? 0) * 0.1
+    }
+}
+
+enum RoundPhase: Equatable, Sendable {
+    case scheduled(Date)
+    case roundEnded
+    case finished
+    case inactive
 }
 
 struct CountdownEvent: Codable, Hashable, Identifiable, Sendable {
@@ -87,6 +111,33 @@ struct CountdownEvent: Codable, Hashable, Identifiable, Sendable {
                     direction: .forward
                 )
             }.min()
+        }
+    }
+
+    /// The current round is the stored `targetDate`. Recurring events keep
+    /// showing "本轮已结束" for `endedRoundGrace`, then fall through to the
+    /// next occurrence; non-recurring events are finished once the target passes.
+    func phase(
+        after date: Date,
+        calendar: Calendar = .autoupdatingCurrent
+    ) -> RoundPhase {
+        guard isEnabled, !isDeleted else { return .inactive }
+
+        switch recurrence {
+        case .once:
+            return targetDate > date ? .scheduled(targetDate) : .finished
+
+        case .daily, .weekly:
+            if targetDate > date {
+                return .scheduled(targetDate)
+            }
+            if date < targetDate.addingTimeInterval(recurrence.endedRoundGrace) {
+                return .roundEnded
+            }
+            guard let next = nextOccurrence(after: date, calendar: calendar) else {
+                return .finished
+            }
+            return .scheduled(next)
         }
     }
 }

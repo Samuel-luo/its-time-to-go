@@ -22,14 +22,19 @@ struct FloatingWidgetsView: View {
                 }
             } else {
                 List {
-                    ForEach(store.snapshot.floatingWidgets) { record in
-                        FloatingWidgetRow(record: record, store: store) {
-                            editingWidgetID = record.id
+                    Section {
+                        ForEach(store.snapshot.floatingWidgets) { record in
+                            FloatingWidgetRow(record: record, store: store) {
+                                editingWidgetID = record.id
+                            }
                         }
+                    } footer: {
+                        Text("非循环事件右键删除悬浮组件；循环事件本轮结束后右键进入下一轮；事件已删除或不可用时也可右键移除。")
                     }
                 }
             }
         }
+        .modifier(HiddenTopScrollEdge())
         .navigationTitle("悬浮小组件")
         .toolbar {
             ToolbarItem {
@@ -49,7 +54,7 @@ struct FloatingWidgetsView: View {
         .sheet(isPresented: editingStylePresented) {
             if let editingWidgetID, let record = widget(id: editingWidgetID) {
                 FloatingWidgetStyleEditor(
-                    record: record,
+                    style: record.style,
                     event: store.event(id: record.eventID)
                 ) { style in
                     store.updateFloatingWidgetStyle(id: record.id, style: style)
@@ -100,8 +105,14 @@ private struct FloatingWidgetRow: View {
                     set: { store.setFloatingWidgetEvent(id: record.id, eventID: $0) }
                 )
             ) {
-                if let event, event.isDeleted {
-                    Text("事件已删除").tag(event.id)
+                // Keep the current binding visible even after it completes, but
+                // never offer completed events for a new binding.
+                if let event, !store.activeEvents.contains(where: { $0.id == event.id }) {
+                    Text(event.isDeleted ? "事件已删除" : "\(event.name)（已完成）")
+                        .tag(event.id)
+                }
+                if event == nil {
+                    Text("事件不可用").tag(record.eventID)
                 }
                 ForEach(store.activeEvents) { availableEvent in
                     Text(availableEvent.name).tag(availableEvent.id)
@@ -196,24 +207,22 @@ private struct FloatingWidgetPickerSheet: View {
     }
 }
 
-private struct FloatingWidgetStyleEditor: View {
+struct FloatingWidgetStyleEditor: View {
     @Environment(\.dismiss) private var dismiss
 
-    let record: FloatingWidgetRecord
     let event: CountdownEvent?
     let apply: (FloatingWidgetStyle) -> Void
 
     @State private var draft: FloatingWidgetStyle
 
     init(
-        record: FloatingWidgetRecord,
+        style: FloatingWidgetStyle,
         event: CountdownEvent?,
         apply: @escaping (FloatingWidgetStyle) -> Void
     ) {
-        self.record = record
         self.event = event
         self.apply = apply
-        _draft = State(initialValue: record.style)
+        _draft = State(initialValue: style)
     }
 
     var body: some View {
@@ -324,8 +333,6 @@ private struct FloatingWidgetStyleEditor: View {
 
     private func prepareDefaults(for chrome: FloatingChromeKind) {
         switch chrome {
-        case .system:
-            break
         case .blur:
             if draft.blurRadius < 1 {
                 draft.blurRadius = 18

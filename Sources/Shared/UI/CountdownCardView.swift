@@ -1,22 +1,11 @@
 import SwiftUI
 
-struct WidgetPlate<S: InsettableShape>: View {
-    var shape: S
-
-    var body: some View {
-        shape
-            .fill(.regularMaterial)
-            .overlay {
-                shape.strokeBorder(Color.white.opacity(0.28), lineWidth: 0.8)
-            }
-    }
-}
-
 struct CountdownCardView: View {
     let event: CountdownEvent?
     let now: Date
     var drawsChrome = true
     var showsResizeCapsule = false
+    var scalesTextWithWindow = false
     var style = FloatingWidgetStyle.standard
 
     private var usesLightText: Bool {
@@ -42,14 +31,26 @@ struct CountdownCardView: View {
 
     var body: some View {
         GeometryReader { proxy in
-            content(showsPrefix: proxy.size.width >= 220)
+            let scale = textScale(for: proxy.size)
+            let centersText = proxy.size.width >= 360
+            content(showsPrefix: proxy.size.width >= 220, scale: scale, centersText: centersText)
                 .padding(16)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                .frame(
+                    maxWidth: .infinity,
+                    maxHeight: .infinity,
+                    alignment: centersText ? .top : .leading
+                )
                 .foregroundStyle(primaryText)
         }
         .background {
             if drawsChrome {
-                WidgetChrome(style: style)
+                WidgetChrome(
+                    style: style,
+                    shape: RoundedRectangle(
+                        cornerRadius: BorderCornerCapsule.cornerRadius,
+                        style: .continuous
+                    )
+                )
             }
         }
         .overlay {
@@ -71,76 +72,116 @@ struct CountdownCardView: View {
         }
     }
 
+    private func textScale(for size: CGSize) -> CGFloat {
+        guard scalesTextWithWindow else { return 1 }
+        let scale = min(
+            size.width / WidgetFrame.defaultSize.width,
+            size.height / WidgetFrame.defaultSize.height
+        )
+        return max(scale, 1)
+    }
+
+    private func font(
+        _ size: CGFloat,
+        scale: CGFloat,
+        unscaled: Font,
+        weight: Font.Weight = .regular,
+        design: Font.Design = .default
+    ) -> Font {
+        guard scale > 1 else { return unscaled }
+        return .system(size: size * scale, weight: weight, design: design)
+    }
+
     @ViewBuilder
-    private func content(showsPrefix: Bool) -> some View {
+    private func content(showsPrefix: Bool, scale: CGFloat, centersText: Bool) -> some View {
         if let event {
             if event.isDeleted {
-                statusContent(title: "事件已删除", detail: "请重新配置")
+                statusContent(title: "事件已删除", detail: "请重新配置", scale: scale, centersText: centersText)
             } else if !event.isEnabled {
-                statusContent(title: event.name, detail: "事件已停用")
-            } else if let target = event.nextOccurrence(after: now) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(showsPrefix ? "距离\(event.name)还有" : event.name)
-                        .font(.subheadline.weight(.medium))
-                        .lineLimit(1)
-
-                    Text(
-                        timerInterval: now ... target,
-                        countsDown: true,
-                        showsHours: true
-                    )
-                    .font(.system(size: 34, weight: .medium, design: .rounded))
-                    .monospacedDigit()
-                    .minimumScaleFactor(0.55)
-                    .lineLimit(1)
-
-                    if showsPrefix {
-                        Text(target, format: .dateTime.month().day().hour().minute())
-                            .font(.caption)
-                            .foregroundStyle(secondaryText)
-                    }
-                }
+                statusContent(title: event.name, detail: "事件已停用", scale: scale, centersText: centersText)
             } else {
-                statusContent(title: event.name, detail: "事件已结束")
+                switch event.phase(after: now) {
+                case .scheduled(let target):
+                    countdownContent(
+                        event: event,
+                        target: target,
+                        showsPrefix: showsPrefix,
+                        scale: scale,
+                        centersText: centersText
+                    )
+                case .roundEnded:
+                    statusContent(title: event.name, detail: "本轮已结束", scale: scale, centersText: centersText)
+                case .finished:
+                    statusContent(title: event.name, detail: "事件已结束", scale: scale, centersText: centersText)
+                case .inactive:
+                    statusContent(title: event.name, detail: "事件已停用", scale: scale, centersText: centersText)
+                }
             }
         } else {
-            statusContent(title: "尚未选择事件", detail: "请重新配置")
+            statusContent(title: "尚未选择事件", detail: "请重新配置", scale: scale, centersText: centersText)
         }
     }
 
-    private func statusContent(title: String, detail: String) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .font(.headline)
+    private func countdownContent(
+        event: CountdownEvent,
+        target: Date,
+        showsPrefix: Bool,
+        scale: CGFloat,
+        centersText: Bool
+    ) -> some View {
+        VStack(alignment: centersText ? .center : .leading, spacing: 8 * scale) {
+            Text(showsPrefix ? "距离\(event.name)还有" : event.name)
+                .font(font(11, scale: scale, unscaled: .subheadline.weight(.medium), weight: .medium))
                 .lineLimit(1)
-            Text(detail)
-                .font(.subheadline)
-                .foregroundStyle(secondaryText)
+
+            Text(
+                timerInterval: now ... target,
+                countsDown: true,
+                showsHours: true
+            )
+            .font(font(34, scale: scale, unscaled: .system(size: 34, weight: .medium, design: .rounded), weight: .medium, design: .rounded))
+            .monospacedDigit()
+            .minimumScaleFactor(0.55)
+            .lineLimit(1)
+
+            if showsPrefix {
+                Text(target, format: .dateTime.month().day().hour().minute())
+                    .font(font(10, scale: scale, unscaled: .caption))
+                    .foregroundStyle(secondaryText)
+            }
         }
+        .frame(maxWidth: .infinity, alignment: centersText ? .center : .leading)
+    }
+
+    private func statusContent(title: String, detail: String, scale: CGFloat, centersText: Bool) -> some View {
+        VStack(alignment: centersText ? .center : .leading, spacing: 8 * scale) {
+            Text(title)
+                .font(font(13, scale: scale, unscaled: .headline, weight: .bold))
+                .lineLimit(1)
+            if !detail.isEmpty {
+                Text(detail)
+                    .font(font(11, scale: scale, unscaled: .subheadline))
+                    .foregroundStyle(secondaryText)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: centersText ? .center : .leading)
     }
 }
 
-private struct WidgetChrome: View {
+private struct WidgetChrome<S: InsettableShape>: View {
     var style: FloatingWidgetStyle
-
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: BorderCornerCapsule.cornerRadius, style: .continuous)
-    }
+    var shape: S
 
     var body: some View {
         switch style.chrome {
-        case .system:
-            WidgetPlate(shape: shape)
-                .overlay {
-                    shape.fill(style.backgroundColor.color.opacity(style.colorOpacity))
-                }
         case .liquidGlass:
             LiquidGlassPlate(
                 tint: style.backgroundColor.color,
-                tintOpacity: style.colorOpacity
+                tintOpacity: style.colorOpacity,
+                shape: shape
             )
         case .blur:
-            BlurPlate(style: style)
+            BlurPlate(style: style, shape: shape)
         case .solid:
             shape
                 .fill(style.backgroundColor.color.opacity(style.colorOpacity))
@@ -151,13 +192,10 @@ private struct WidgetChrome: View {
     }
 }
 
-private struct LiquidGlassPlate: View {
+private struct LiquidGlassPlate<S: InsettableShape>: View {
     var tint: Color
     var tintOpacity: Double
-
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: BorderCornerCapsule.cornerRadius, style: .continuous)
-    }
+    var shape: S
 
     var body: some View {
         if #available(macOS 26.0, *) {
@@ -180,12 +218,9 @@ private struct LiquidGlassPlate: View {
     }
 }
 
-private struct BlurPlate: View {
+private struct BlurPlate<S: InsettableShape>: View {
     var style: FloatingWidgetStyle
-
-    private var shape: RoundedRectangle {
-        RoundedRectangle(cornerRadius: BorderCornerCapsule.cornerRadius, style: .continuous)
-    }
+    var shape: S
 
     var body: some View {
         let radius = min(max(style.blurRadius, 0), 40)
@@ -242,17 +277,51 @@ private struct BorderCornerCapsule: Shape {
             let total = samples.last?.distance,
             total > 0,
             let nearest = samples.min(by: { lhs, rhs in
-                lhs.point.distanceSquared(to: CGPoint(x: rect.maxX, y: rect.maxY))
-                    < rhs.point.distanceSquared(to: CGPoint(x: rect.maxX, y: rect.maxY))
+                lhs.point.distanceSquared(to: CGPoint(x: innerRect.maxX, y: innerRect.maxY))
+                    < rhs.point.distanceSquared(to: CGPoint(x: innerRect.maxX, y: innerRect.maxY))
             })
         else {
             return Path()
         }
 
         let halfLength: CGFloat = 14
-        return source.trimmedPath(
-            from: max(nearest.distance - halfLength, 0) / total,
-            to: min(nearest.distance + halfLength, total) / total
+        return Self.capsulePath(
+            along: samples,
+            from: max(nearest.distance - halfLength, 0),
+            to: min(nearest.distance + halfLength, total)
+        )
+    }
+
+    private static func capsulePath(along samples: [Sample], from start: CGFloat, to end: CGFloat) -> Path {
+        var path = Path()
+        var cursor: Sample?
+        for sample in samples {
+            guard let previous = cursor else {
+                cursor = sample
+                continue
+            }
+            let segmentStart = previous.distance
+            let segmentEnd = sample.distance
+            let clippedStart = max(start, segmentStart)
+            let clippedEnd = min(end, segmentEnd)
+            if clippedStart < clippedEnd, segmentEnd > segmentStart {
+                let span = segmentEnd - segmentStart
+                let startPoint = interpolate(previous.point, sample.point, (clippedStart - segmentStart) / span)
+                let endPoint = interpolate(previous.point, sample.point, (clippedEnd - segmentStart) / span)
+                if path.isEmpty {
+                    path.move(to: startPoint)
+                }
+                path.addLine(to: endPoint)
+            }
+            cursor = sample
+        }
+        return path
+    }
+
+    private static func interpolate(_ start: CGPoint, _ end: CGPoint, _ amount: CGFloat) -> CGPoint {
+        CGPoint(
+            x: start.x + (end.x - start.x) * amount,
+            y: start.y + (end.y - start.y) * amount
         )
     }
 

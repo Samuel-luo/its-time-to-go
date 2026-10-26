@@ -34,13 +34,23 @@ enum SharedStore {
     static func load() -> SharedSnapshot {
         let decoder = JSONDecoder()
         decoder.dateDecodingStrategy = .iso8601
-        guard
-            let data = try? Data(contentsOf: storeURL),
-            let snapshot = try? decoder.decode(SharedSnapshot.self, from: data)
-        else {
+        guard let data = try? Data(contentsOf: storeURL) else {
+            print("[ItsTimeToGo] no snapshot file at \(storeURL.path)")
             return SharedSnapshot()
         }
-        return snapshot
+
+        if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            let rawEvents = (object["events"] as? [Any])?.count ?? -1
+            let rawWidgets = (object["floatingWidgets"] as? [Any])?.count ?? -1
+            print("[ItsTimeToGo] raw snapshot events=\(rawEvents) floatingWidgets=\(rawWidgets)")
+        }
+
+        do {
+            return try decoder.decode(SharedSnapshot.self, from: data)
+        } catch {
+            print("[ItsTimeToGo] snapshot decode failed: \(error)")
+            return SharedSnapshot()
+        }
     }
 
     static func save(_ snapshot: SharedSnapshot) throws {
