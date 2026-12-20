@@ -1,0 +1,24 @@
+# Xcode
+DerivedData/
+.derived-data/
+.signed-derived-data/
+build/
+*.xcuserstate
+*.xcscmblueprint
+xcuserdata/
+*.xccheckout
+
+# Swift Package Manager
+.build/
+.swiftpm/
+Package.resolved
+
+# XcodeGen
+*.xcodeproj/
+
+# macOS
+.DS_Store
+
+# Local configuration
+*.local.xcconfig
+*.xcresult

@@ -1,0 +1,47 @@
+name: ItsTimeToGo
+options:
+  bundleIdPrefix: com.luoshuneng
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: 67X5U57FL8
+
+targets:
+  ItsTimeToGo:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources/App
+      - path: Sources/Shared
+    entitlements:
+      path: Configuration/ItsTimeToGo.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.application-groups:
+          - $(TeamIdentifierPrefix)com.luoshuneng.ItsTimeToGo
+    info:
+      path: Configuration/ItsTimeToGo-Info.plist
+      properties:
+        CFBundleDisplayName: Its Time To Go
+        CFBundleShortVersionString: "1.3"
+        CFBundleVersion: "4"
+        AppGroupIdentifier: $(TeamIdentifierPrefix)com.luoshuneng.ItsTimeToGo
+        LSApplicationCategoryType: public.app-category.productivity
+        NSHumanReadableCopyright: ""
+
+  ItsTimeToGoTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: Tests
+    dependencies:
+      - target: ItsTimeToGo
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.luoshuneng.ItsTimeToGo.Tests
