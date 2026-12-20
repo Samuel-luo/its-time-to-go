@@ -1,112 +1,124 @@
-# Its Time To Go
+English | [中文](./README.zh.md)
 
-一个原生 macOS 倒计时应用，用于在置顶悬浮小组件中展示距离事件发生的剩余时间。
+- [Download](#download)
+- [Features](#features)
+- [Arrival animation](#arrival-animation)
+- [Floating widgets](#floating-widgets)
+- [Requirements](#requirements)
+- [Generate and run the project](#generate-and-run-the-project)
+- [Data and sync](#data-and-sync)
+- [Development and contributing](#development-and-contributing)
+- [Project structure](#project-structure)
 
-## 当前功能
+Its Time To Go is a native macOS countdown app that shows the remaining time until an event in always-on-top floating widgets.
 
-- 创建、编辑、停用和删除倒计时事件
-- 支持单次、每天和每周重复
-- 单次事件结束后进入事件列表的「已完成」分组
-- 从 App 中添加任意多个置顶悬浮小组件
-- 拖动悬浮小组件主体调整位置
-- 仅从悬浮小组件右下角调整大小
-- 自动保存悬浮小组件的位置、尺寸和显示状态
-- 事件到达时全屏动画提醒：深空极光、星尘、旋转光环；点击任意位置或 Esc 关闭
-- 右键悬浮小组件：非循环事件删除该组件；循环事件本轮结束后进入下一轮；事件已删除或不可用时也可右键移除
-- 删除事件会同时删除已关联的所有悬浮小组件
+## Download
 
-## 到达动画
-
-应用运行期间，事件到达目标时间时会弹出一个全屏提醒：
-
-- 深空渐变背景、漂浮极光、星尘和缓慢旋转的光环
-- 超大时间数字、事件名、日期和循环类型
-- 点击任意位置、点击「知道了」或按 Esc 关闭
-- 多个事件同时到达时排队展示
-- 应用启动时已经过期的事件不会补弹，避免打开应用就被旧提醒淹没
-- 循环事件每一轮到达都会提醒
-- 菜单栏「Its Time To Go → 预览时间到达动画」可直接查看效果
-
-## 悬浮小组件
-
-悬浮小组件基于 `NSPanel`，通过 App 中的“添加悬浮小组件”按钮创建。它显示在普通窗口上方：
-
-- 除右下角外的区域都用于拖动
-- 右下角是唯一的缩放区域
-- 事件内容和关联关系仍在 App 中管理
-- 右键组件：非循环事件删除该组件；循环事件本轮结束后右键进入下一轮；事件已删除或不可用时也可右键移除
-- 循环事件本轮结束后会显示“本轮已结束”，超过周期 10% 后自动进入下一轮
-
-本应用不提供系统桌面小组件（WidgetKit）。
-
-## 下载
-
-最新 ad-hoc 安装包：
+Latest ad-hoc DMG:
 
 ```text
 https://github.com/Samuel-luo/its-time-to-go/releases/latest/download/ItsTimeToGo.dmg
 ```
 
-下载后把应用拖到「应用程序」。首次打开时，到 **系统设置 → 隐私与安全性** 选择 **仍要打开**。
+After downloading, drag the app to Applications. On first launch, open **System Settings → Privacy & Security** and choose **Open Anyway**.
 
-## 环境要求
+## Features
 
-- macOS 14 或更高版本
-- Xcode 16 或更高版本
+- Create, edit, disable, and delete countdown events
+- One-time, daily, and weekly recurrence
+- One-time events move to the Completed group after they finish
+- Add any number of always-on-top floating widgets from the app
+- Drag the widget body to move it
+- Resize only from the bottom-right corner
+- Save widget position, size, and visibility automatically
+- Full-screen arrival animation with deep-space aurora, stardust, and a rotating halo; click anywhere or press Esc to close
+- Right-click a widget: delete it for a one-time event, or advance to the next cycle after a recurring round ends; also remove a widget if the event is gone or unavailable
+- Deleting an event also deletes every floating widget linked to it
+
+## Arrival animation
+
+While the app is running, an event that reaches its target time shows a full-screen reminder:
+
+- Deep-space gradient, drifting aurora, stardust, and a slowly rotating halo
+- Large remaining-time digits, event name, date, and recurrence type
+- Click anywhere, click Got it, or press Esc to close
+- Simultaneous arrivals queue one after another
+- Events that already expired before launch do not replay
+- Recurring events remind on every cycle
+- Preview the animation from **Its Time To Go → Preview arrival animation**
+
+## Floating widgets
+
+Floating widgets are `NSPanel` windows created with **Add floating widget**. They stay above ordinary windows:
+
+- Every area except the bottom-right corner is used for dragging
+- The bottom-right corner is the only resize handle
+- Event content and links stay managed in the app
+- Right-click: delete the widget for a one-time event; after a recurring round ends, right-click to enter the next cycle; also remove a widget if the event is gone or unavailable
+- After a recurring round ends, the widget shows that the round is over, then advances automatically after 10% of the cycle has passed
+
+This app does not provide system desktop widgets (WidgetKit).
+
+## Requirements
+
+- macOS 14 or later
+- Xcode 16 or later
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen)
 
-## 生成并运行工程
+## Generate and run the project
 
 ```bash
 xcodegen generate
 open ItsTimeToGo.xcodeproj
 ```
 
-运行单元测试：
+Run unit tests:
 
 ```bash
 xcodebuild -project ItsTimeToGo.xcodeproj -scheme ItsTimeToGo test
 ```
 
-本地 ad-hoc 打包 DMG：
+Build a local ad-hoc DMG:
 
 ```bash
 ./Scripts/build-dmg.sh
 ```
 
-产物是 `build/ItsTimeToGo.dmg`。这是 ad-hoc 签名，适合本机或小范围分享。下载后的副本需要在系统设置的「隐私与安全性」里选择「仍要打开」。
+The output is `build/ItsTimeToGo.dmg`. This package is ad-hoc signed and is meant for local use or small-scale sharing. A downloaded copy still needs **Open Anyway** in System Settings → Privacy & Security.
 
-项目当前在 `project.yml` 中配置了开发团队。更换团队时需要同步修改 `DEVELOPMENT_TEAM`。App 使用以下 App Group 存放数据：
+The project currently sets a development team in `project.yml`. Change `DEVELOPMENT_TEAM` when you switch teams. The app stores data in this App Group:
 
 ```text
 $(TeamIdentifierPrefix)com.luoshuneng.ItsTimeToGo
 ```
 
-构建时会自动将 `$(TeamIdentifierPrefix)` 展开为当前开发团队 ID。
+The build expands `$(TeamIdentifierPrefix)` to the current development team ID.
 
-如果使用自己的 Bundle ID，只需要修改：
+If you use your own bundle ID, change only:
 
 - `project.yml`
 
-## 数据与同步
+## Data and sync
 
-事件和悬浮组件状态保存在 App Group 容器中的版本化 JSON 文件里。
+Events and floating-widget state are stored as versioned JSON in the App Group container.
 
-- App 负责读写数据
-- 悬浮小组件在 App 进程内立即同步
+- The app reads and writes the data
+- Floating widgets sync immediately in the app process
 
-事件通过 UUID 关联，悬浮小组件不会保存事件名称副本。因此修改名称或时间不会破坏已有的关联。
+Events are linked by UUID. Floating widgets do not store a copy of the event name, so renaming or retiming an event does not break existing links.
 
-## 开发与贡献
+## Development and contributing
 
-本地开发见 [DEVELOPMENT.md](./DEVELOPMENT.md)。贡献方式见 [CONTRIBUTING.md](./CONTRIBUTING.md)。提问和想法走 Discussions。缺陷和功能需求走 Issue。代码改动走 pull request。Issue 可选。
+See [DEVELOPMENT.md](./DEVELOPMENT.md) for local development and [CONTRIBUTING.md](./CONTRIBUTING.md) for contribution rules. Questions and ideas go to Discussions. Bugs and feature requests go to Issues. Code changes go to pull requests. An issue is optional.
 
-## 工程结构
+## Project structure
 
 ```text
 Sources/
-├── App/               # 主应用、事件管理和悬浮窗口
-└── Shared/            # 模型、存储和倒计时视图
+├── App/               # Main app, event management, and floating windows
+└── Shared/            # Models, storage, and countdown views
 ```
 
-Xcode 工程由 `project.yml` 生成，生成的 `.xcodeproj` 不提交。
+The Xcode project is generated from `project.yml`. The generated `.xcodeproj` is not committed.
+
+Its Time To Go shows countdowns in always-on-top floating widgets. Generate the Xcode project with XcodeGen for local development, and download the latest DMG from GitHub Releases when you need an installer.

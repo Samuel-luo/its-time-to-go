@@ -1,60 +1,62 @@
-- [如何参与](#如何参与)
-- [Discussion、Issue 和 Pull request](#discussionissue-和-pull-request)
-- [提交改动](#提交改动)
-- [提交规范](#提交规范)
-- [打开 Pull request](#打开-pull-request)
+English | [中文](./CONTRIBUTING.zh.md)
+
+- [How to participate](#how-to-participate)
+- [Discussions, issues, and pull requests](#discussions-issues-and-pull-requests)
+- [Make a change](#make-a-change)
+- [Commit rules](#commit-rules)
+- [Open a pull request](#open-a-pull-request)
 
 ```mermaid
 flowchart TD
-  A[提问或想法] --> B{是否已经可以动手}
-  B -->|还在讨论| C[Discussion]
-  B -->|缺陷或明确需求| D[Issue]
-  B -->|改动已经写好| E[Pull request]
+  A[Question or idea] --> B{Ready to implement?}
+  B -->|Still discussing| C[Discussion]
+  B -->|Bug or clear request| D[Issue]
+  B -->|Change already written| E[Pull request]
   C --> D
   D --> E
-  F[维护者自己的修改] --> E
+  F[Maintainer change] --> E
   E --> G[PR CI alls-green]
-  G --> H[Squash 合并到 main]
+  G --> H[Squash merge to main]
 ```
 
-这个仓库接受贡献和意见。代码改动走 pull request。Issue 可选。
+This repository accepts contributions and feedback. Code changes go through a pull request. An issue is optional.
 
-## 如何参与
+## How to participate
 
-- 提问或分享想法：到 [Discussions](https://github.com/Samuel-luo/its-time-to-go/discussions)。
-- 报告缺陷或提出功能：开 [Issue](https://github.com/Samuel-luo/its-time-to-go/issues/new/choose)。
-- 提交代码或文档改动：开 pull request。
-- 针对某次改动提意见：在对应 pull request 下评论。
+- Ask a question or share an idea in [Discussions](https://github.com/Samuel-luo/its-time-to-go/discussions).
+- Report a bug or request a feature with an [issue](https://github.com/Samuel-luo/its-time-to-go/issues/new/choose).
+- Propose a code or documentation change with a pull request.
+- Comment on an open pull request to review a specific change.
 
-请遵守 [行为准则](./CODE_OF_CONDUCT.zh.md)。安全问题按 [安全策略](./SECURITY.md) 报告。
+Follow the [Code of Conduct](./CODE_OF_CONDUCT.md). Report a vulnerability with the [security policy](./SECURITY.md).
 
-## Discussion、Issue 和 Pull request
+## Discussions, issues, and pull requests
 
-还没形成任务的问题、方向和想法，用 Discussions。
+Use Discussions for questions, direction, and ideas that are not yet a task.
 
-缺陷或已经可以跟踪的功能，用 Issue。较大改动先开 Issue，确认方案后再写代码。
+Use an issue for a bug or a feature that is ready to track. Larger changes should start with an issue so the approach can be agreed first.
 
-所有代码改动都走 pull request，包括维护者自己的修改。有对应 Issue 时写 `Closes #12`。没有 Issue 也可以提 pull request，但要在描述里说明改动原因。
+Use a pull request for every code change, including maintainer changes. Link an issue with `Closes #12` when one exists. A pull request without an issue is fine if the description explains the change.
 
-## 提交改动
+## Make a change
 
-外部贡献者先 Fork 仓库，再从最新的 `main` 开分支。
+External contributors fork the repository, then create a branch from the latest `main`.
 
-1. Fork 并 clone 仓库。
-2. 创建分支，例如 `feat/short-name`、`fix/short-name` 或 `docs/short-name`。
-3. 按 [DEVELOPMENT.md](./DEVELOPMENT.md) 生成工程并运行。
-4. 一次改动只做一件事。
+1. Fork and clone the repository.
+2. Create a branch such as `feat/short-name`, `fix/short-name`, or `docs/short-name`.
+3. Generate the project and run the app, as described in [DEVELOPMENT.md](./DEVELOPMENT.md).
+4. Keep the change focused on one topic.
 
-不要提交生成的 `ItsTimeToGo.xcodeproj`。工程由 `project.yml` 生成。
+Do not commit the generated `ItsTimeToGo.xcodeproj`. The project is generated from `project.yml`.
 
-## 提交规范
+## Commit rules
 
-一次提交只做一件完整的事。提交说明写清楚改了什么。
+Keep each commit to one complete change. Write a commit message that says what changed.
 
-## 打开 Pull request
+## Open a pull request
 
-Pull request 的目标分支是 `main`。按模板填写：改了什么、为什么改、如何验证；有对应 Issue 就写上。
+Open the pull request against `main`. Fill in the template: what changed, why, how to verify, and the related issue if there is one.
 
-等待 PR CI。必须通过的检查是 `alls-green`。评审意见继续在同一分支上修改。合并后删除该分支。
+Wait for PR CI. The required check is `alls-green`. Address review comments on the same branch. After merge, the branch is deleted.
 
-这个项目用 squash 合并，Issue 可选，所有改动都走 pull request。
+This project uses squash merge, optional issues, and pull requests for every change.

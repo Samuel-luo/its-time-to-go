@@ -1,69 +1,71 @@
-- [本地开发](#本地开发)
-- [测试](#测试)
-- [打包 DMG](#打包-dmg)
+English | [中文](./DEVELOPMENT.zh.md)
+
+- [Local development](#local-development)
+- [Test](#test)
+- [Package a DMG](#package-a-dmg)
 - [Pull request](#pull-request)
-- [发布 GitHub Release](#发布-github-release)
-- [总结](#总结)
+- [Publish a GitHub Release](#publish-a-github-release)
+- [Summary](#summary)
 
 ```mermaid
 flowchart TD
-  A[修改 project.yml 或 Sources] --> B[xcodegen generate]
-  B --> C[本地运行或测试]
-  C --> D[打开 pull request]
+  A[Edit project.yml or Sources] --> B[xcodegen generate]
+  B --> C[Run or test locally]
+  C --> D[Open a pull request]
   D --> E[PR CI alls-green]
-  E --> F[Squash 合并到 main]
-  F --> G[推送 v*.*.* tag]
-  G --> H[Release 工作流上传 ad-hoc DMG]
+  E --> F[Squash merge to main]
+  F --> G[Push a v*.*.* tag]
+  G --> H[Release workflow uploads the ad-hoc DMG]
 ```
 
-这是原生 macOS 应用。Xcode 工程由 XcodeGen 根据 `project.yml` 生成，生成的 `.xcodeproj` 不提交。
+This is a native macOS app. XcodeGen generates the Xcode project from `project.yml`. The generated `.xcodeproj` is not committed.
 
-## 本地开发
+## Local development
 
-需要 macOS 14+、Xcode 16+ 和 [XcodeGen](https://github.com/yonaskolb/XcodeGen)。
+Need macOS 14+, Xcode 16+, and [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 xcodegen generate
 open ItsTimeToGo.xcodeproj
 ```
 
-更换开发团队时，同步修改 `project.yml` 里的 `DEVELOPMENT_TEAM`。
+When you change the development team, update `DEVELOPMENT_TEAM` in `project.yml`.
 
-## 测试
+## Test
 
 ```bash
 xcodebuild -project ItsTimeToGo.xcodeproj -scheme ItsTimeToGo test
 ```
 
-## 打包 DMG
+## Package a DMG
 
 ```bash
 ./Scripts/build-dmg.sh
 ```
 
-脚本会生成 Xcode 工程，用 ad-hoc 身份构建 Release 应用，再输出 `build/ItsTimeToGo.dmg`。不要提交 `build/`。
+The script generates the Xcode project, builds a Release app with an ad-hoc identity, and writes `build/ItsTimeToGo.dmg`. Do not commit `build/`.
 
-ad-hoc 签名没有 Team ID。当前系统会拒绝这类签名访问 App Group，应用会把数据写到沙盒内的 Application Support。下载后的副本需要在系统设置的「隐私与安全性」里选择「仍要打开」。
+An ad-hoc signature has no Team ID. The current system refuses App Group access for that signature, so the app stores data in Application Support inside the sandbox. A downloaded copy still needs **Open Anyway** in System Settings → Privacy & Security.
 
 ## Pull request
 
-打开 pull request 后，[`.github/workflows/pr-ci.yml`](.github/workflows/pr-ci.yml) 会安装 XcodeGen、生成工程并运行测试，由 `alls-green` 汇总。必须通过的检查是 `alls-green`。
+After you open a pull request, [`.github/workflows/pr-ci.yml`](.github/workflows/pr-ci.yml) installs XcodeGen, generates the project, and runs tests. `alls-green` aggregates the results. The required check is `alls-green`.
 
-## 发布 GitHub Release
+## Publish a GitHub Release
 
-合并到 `main` 不会自动发包。确认要发布的版本后，推送 tag，例如 `v1.3.0`。
+Merging to `main` does not publish a package. After the version to ship is ready, push a tag such as `v1.3.0`.
 
-[`.github/workflows/release.yml`](.github/workflows/release.yml) 会打出 ad-hoc DMG，并创建 GitHub Release。每个 Release 上传两个文件：
+[`.github/workflows/release.yml`](.github/workflows/release.yml) builds an ad-hoc DMG and creates a GitHub Release. Each release uploads two files:
 
-- `ItsTimeToGo-1.3.0.dmg`：这一版的归档包
-- `ItsTimeToGo.dmg`：固定文件名，给最新下载链接用
+- `ItsTimeToGo-1.3.0.dmg`: the archive for that version
+- `ItsTimeToGo.dmg`: the fixed filename used by the latest download link
 
-最新下载地址：
+Latest download URL:
 
 ```text
 https://github.com/Samuel-luo/its-time-to-go/releases/latest/download/ItsTimeToGo.dmg
 ```
 
-## 总结
+## Summary
 
-先改 `project.yml` 或源码，再用 XcodeGen 生成工程。本地测试通过后开 pull request，等 `alls-green` 通过再合并到 `main`。需要安装包时，用 `./Scripts/build-dmg.sh` 打出 ad-hoc DMG。正式对外下载时，推送版本 tag，由 Release 工作流上传 DMG。
+Edit `project.yml` or the source, then generate the project with XcodeGen. After local tests pass, open a pull request and wait for `alls-green` before squash merging to `main`. Build a local ad-hoc DMG with `./Scripts/build-dmg.sh`. Push a version tag when you want a GitHub Release with the DMG.
