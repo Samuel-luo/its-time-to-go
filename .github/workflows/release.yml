@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: macos-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build ad-hoc DMG
+        run: ./Scripts/build-dmg.sh
+
+      - name: Prepare release assets
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          cp build/ItsTimeToGo.dmg "build/ItsTimeToGo-${VERSION}.dmg"
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          {
+            echo "这是 ad-hoc 签名的 DMG。安装后请打开「系统设置 → 隐私与安全性 → 仍要打开」。"
+            echo
+            echo "最新下载：https://github.com/Samuel-luo/its-time-to-go/releases/latest/download/ItsTimeToGo.dmg"
+          } > "$RUNNER_TEMP/release-notes.md"
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            --notes "$(cat "$RUNNER_TEMP/release-notes.md")" \
+            "build/ItsTimeToGo-${VERSION}.dmg" \
+            "build/ItsTimeToGo.dmg"

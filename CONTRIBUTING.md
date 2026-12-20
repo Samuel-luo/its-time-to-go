@@ -26,7 +26,7 @@ flowchart TD
 - 提交代码或文档改动：开 pull request。
 - 针对某次改动提意见：在对应 pull request 下评论。
 
-请遵守 [行为准则](./CODE_OF_CONDUCT.md)。安全问题按 [安全策略](./SECURITY.md) 报告。
+请遵守 [行为准则](./CODE_OF_CONDUCT.zh.md)。安全问题按 [安全策略](./SECURITY.md) 报告。
 
 ## Discussion、Issue 和 Pull request
 

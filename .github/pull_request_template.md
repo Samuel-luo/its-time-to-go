@@ -1,16 +1,16 @@
-## Summary
+## 摘要
 
-What changed, and why?
+改了什么，为什么改？
 
-## Related issue
+## 关联 Issue
 
-Optional. If this pull request addresses an issue, write `Closes #`.
+可选。如果这个 pull request 对应某个 Issue，请写 `Closes #`。
 
-## How to verify
+## 如何验证
 
-Run `xcodegen generate` and `xcodebuild -project ItsTimeToGo.xcodeproj -scheme ItsTimeToGo test`. Describe any manual check in the app.
+运行 `xcodegen generate` 和 `xcodebuild -project ItsTimeToGo.xcodeproj -scheme ItsTimeToGo test`。如有应用内的手动检查，请一并说明。
 
-## Checklist
+## 清单
 
-- [ ] The generated `.xcodeproj` is not committed
-- [ ] PR CI passes
+- [ ] 没有提交生成的 `.xcodeproj`
+- [ ] PR CI 已通过

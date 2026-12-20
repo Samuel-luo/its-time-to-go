@@ -14,13 +14,8 @@ enum SharedStore {
     }
 
     private static var storeURL: URL {
-        if
-            let appGroupIdentifier,
-            let groupURL = FileManager.default.containerURL(
-                forSecurityApplicationGroupIdentifier: appGroupIdentifier
-            )
-        {
-            return groupURL.appendingPathComponent("countdowns.json")
+        if let groupStoreURL = accessibleAppGroupStoreURL() {
+            return groupStoreURL
         }
 
         let fallbackDirectory = FileManager.default.urls(
@@ -29,6 +24,43 @@ enum SharedStore {
         )[0].appendingPathComponent("ItsTimeToGo", isDirectory: true)
 
         return fallbackDirectory.appendingPathComponent("countdowns.json")
+    }
+
+    private static func accessibleAppGroupStoreURL() -> URL? {
+        guard
+            let appGroupIdentifier,
+            let groupURL = FileManager.default.containerURL(
+                forSecurityApplicationGroupIdentifier: appGroupIdentifier
+            )
+        else {
+            return nil
+        }
+
+        let fileManager = FileManager.default
+        var isDirectory: ObjCBool = false
+        if fileManager.fileExists(atPath: groupURL.path, isDirectory: &isDirectory) {
+            if
+                isDirectory.boolValue,
+                fileManager.isReadableFile(atPath: groupURL.path),
+                fileManager.isWritableFile(atPath: groupURL.path)
+            {
+                return groupURL.appendingPathComponent("countdowns.json")
+            }
+
+            print("[ItsTimeToGo] app group unavailable at \(groupURL.path)")
+            return nil
+        }
+
+        do {
+            try fileManager.createDirectory(
+                at: groupURL,
+                withIntermediateDirectories: true
+            )
+            return groupURL.appendingPathComponent("countdowns.json")
+        } catch {
+            print("[ItsTimeToGo] app group unavailable at \(groupURL.path)")
+            return nil
+        }
     }
 
     static func load() -> SharedSnapshot {

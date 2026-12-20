@@ -39,6 +39,16 @@
 
 本应用不提供系统桌面小组件（WidgetKit）。
 
+## 下载
+
+最新 ad-hoc 安装包：
+
+```text
+https://github.com/Samuel-luo/its-time-to-go/releases/latest/download/ItsTimeToGo.dmg
+```
+
+下载后把应用拖到「应用程序」。首次打开时，到 **系统设置 → 隐私与安全性** 选择 **仍要打开**。
+
 ## 环境要求
 
 - macOS 14 或更高版本
@@ -57,6 +67,14 @@ open ItsTimeToGo.xcodeproj
 ```bash
 xcodebuild -project ItsTimeToGo.xcodeproj -scheme ItsTimeToGo test
 ```
+
+本地 ad-hoc 打包 DMG：
+
+```bash
+./Scripts/build-dmg.sh
+```
+
+产物是 `build/ItsTimeToGo.dmg`。这是 ad-hoc 签名，适合本机或小范围分享。下载后的副本需要在系统设置的「隐私与安全性」里选择「仍要打开」。
 
 项目当前在 `project.yml` 中配置了开发团队。更换团队时需要同步修改 `DEVELOPMENT_TEAM`。App 使用以下 App Group 存放数据：
 
