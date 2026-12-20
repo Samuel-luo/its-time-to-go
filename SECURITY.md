@@ -1,16 +1,18 @@
-- [支持的版本](#支持的版本)
-- [报告漏洞](#报告漏洞)
+English | [中文](./SECURITY.zh.md)
 
-只支持最新发布版本。安全问题请私下报告，不要开公开 Issue。
+- [Supported versions](#supported-versions)
+- [Report a vulnerability](#report-a-vulnerability)
 
-## 支持的版本
+Only the latest released version is supported. Report security problems privately. Do not open a public issue.
 
-只支持最新发布版本。
+## Supported versions
 
-## 报告漏洞
+Only the latest released version is supported.
 
-不要为安全问题开公开 Issue。
+## Report a vulnerability
 
-请使用本仓库的 [GitHub 私密漏洞报告](https://github.com/Samuel-luo/its-time-to-go/security/advisories/new)。如果该表单不可用，请通过 [https://github.com/Samuel-luo](https://github.com/Samuel-luo) 联系维护者。
+Do not open a public issue for a security problem.
 
-请写明受影响版本、影响范围和复现步骤。报告审核后会收到确认。
+Use [GitHub private vulnerability reporting](https://github.com/Samuel-luo/its-time-to-go/security/advisories/new) for this repository. If that form is unavailable, contact the maintainer at [https://github.com/Samuel-luo](https://github.com/Samuel-luo).
+
+Include the affected version, the impact, and steps to reproduce. You will get an acknowledgement after the report is reviewed.
