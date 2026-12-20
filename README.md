@@ -79,6 +79,10 @@ $(TeamIdentifierPrefix)com.luoshuneng.ItsTimeToGo
 
 事件通过 UUID 关联，悬浮小组件不会保存事件名称副本。因此修改名称或时间不会破坏已有的关联。
 
+## 开发与贡献
+
+本地开发见 [DEVELOPMENT.md](./DEVELOPMENT.md)。贡献方式见 [CONTRIBUTING.md](./CONTRIBUTING.md)。提问和想法走 Discussions。缺陷和功能需求走 Issue。代码改动走 pull request。Issue 可选。
+
 ## 工程结构
 
 ```text
